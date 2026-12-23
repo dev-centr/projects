@@ -1,0 +1,16 @@
+{
+	"fileVersion": 1,
+	"versions": {
+		"bindbc-loader": "1.1.5",
+		"bindbc-wgpu": "0.27.0",
+		"dew": "0.1.23",
+		"dui": {"path":"../../dlang-supplemental/.worktrees/dui-wish-components"},
+		"glfw-d": "1.1.2",
+		"protorpc": "0.1.1",
+		"sdlang-d": "0.10.6",
+		"taggedalgebraic": "0.11.24",
+		"tgc": "0.2.1",
+		"unit-threaded": "0.7.55",
+		"vello-d": "0.1.8"
+	}
+}

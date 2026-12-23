@@ -1,0 +1,14 @@
+# Build output
+bin/
+dist/
+.dub/
+*.exe
+*.pdb
+*.obj
+*.lib
+*.exp
+*.msi
+*.wixpdb
+dub.userprefs
+*.png
+!assets/icons/*.png

@@ -1,0 +1,47 @@
+name "devcentr-projects"
+description "DevCentr Projects: browse your repositories and worktrees with automatic analysis and a context sidebar (D + DUI/Dew + tgc)"
+authors "dev-centr"
+copyright "Copyright (c) dev-centr"
+license "CSL-1.0-BCI"
+
+stringImportPaths "."
+sourcePaths "source"
+targetType "executable"
+targetPath "bin"
+targetName "DevCentrProjects"
+
+dependency "dui" version="~>0.1.24"
+dependency "dew" version="~>0.1.23"
+dependency "tgc" version="~>0.2.0"
+
+versions "Tgc_default"
+
+# The real app: GLFW window + Vello GPU renderer. Needs vello_bridge (set VELLO_BRIDGE_DIR).
+configuration "windowed" {
+    targetType "executable"
+    mainSourceFile "source/app.d"
+    versions "ProjectsWindowed"
+    sourceFiles "assets/windows/projects.res" platform="windows"
+    subConfiguration "dew" "gpu"
+    dependency "glfw-d" version="~>1.1.2"
+    dependency "vello-d" version="~>0.1.4"
+    lflags "/SUBSYSTEM:WINDOWS" "/ENTRY:wmainCRTStartup" "/LIBPATH:$VELLO_BRIDGE_DIR" platform="windows"
+    libs "vello_bridge" "advapi32" "userenv" "ws2_32" "bcrypt" "ntdll" "kernel32" "shell32" "ole32" "oleaut32" "uuid" "comdlg32" "user32" platform="windows"
+    lflags "-L$VELLO_BRIDGE_DIR" platform="posix"
+    libs "vello_bridge" "pthread" "dl" "m" platform="posix"
+}
+
+# Software renderer only, no GPU or window: for CI, docs screenshots and smoke runs.
+configuration "headless" {
+    targetType "executable"
+    targetName "DevCentrProjects-headless"
+    mainSourceFile "source/app.d"
+    versions "DewHeadless"
+}
+
+# dub test: unit tests for the model, session and the DUI tree/three-pane components in use.
+configuration "unittest" {
+    targetType "library"
+    excludedSourceFiles "source/app.d"
+    versions "DewHeadless"
+}

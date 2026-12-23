@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  DevCentr Projects Windows installer (WiX v4/v5). Per-user install, no elevation.
+  Installs DevCentrProjects.exe and vello_bridge.dll to %LOCALAPPDATA%\Programs\DevCentr Projects and
+  creates a Start menu shortcut named "DevCentr Projects" that uses the app icon.
+  DevCentr Home looks for the exe at this location.
+
+  Build: pwsh scripts\build-windows-installer.ps1
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package
+    Name="DevCentr Projects"
+    Manufacturer="dev-centr"
+    Version="$(var.ProductVersion)"
+    UpgradeCode="3EDE6D1A-6E78-49F8-AD62-AFDE8DF85E92"
+    Scope="perUser">
+
+    <MajorUpgrade DowngradeErrorMessage="A newer version of DevCentr Projects is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <Icon Id="ProjectsIcon" SourceFile="$(var.IconFile)" />
+    <Property Id="ARPPRODUCTICON" Value="ProjectsIcon" />
+    <Property Id="ARPURLINFOABOUT" Value="https://devcentr.org" />
+
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="LocalProgramsDir" Name="Programs">
+        <Directory Id="INSTALLDIR" Name="DevCentr Projects" />
+      </Directory>
+    </StandardDirectory>
+
+    <StandardDirectory Id="ProgramMenuFolder" />
+
+    <Feature Id="MainFeature" Title="DevCentr Projects" Level="1">
+      <ComponentGroupRef Id="ProductFiles" />
+      <ComponentRef Id="StartMenuShortcut" />
+    </Feature>
+
+    <ComponentGroup Id="ProductFiles" Directory="INSTALLDIR">
+      <Component Id="ProjectsExe" Guid="6374FF97-F883-41E1-861C-A1C2CBD01B66">
+        <File Id="ProjectsExe" Source="$(var.StageDir)\DevCentrProjects.exe" KeyPath="yes" />
+      </Component>
+      <Component Id="VelloBridge" Guid="240A2EDB-0FEC-4198-BD62-78C475B4359D">
+        <File Id="VelloBridgeDll" Source="$(var.StageDir)\vello_bridge.dll" KeyPath="yes" />
+      </Component>
+      <Component Id="IconFile" Guid="B00CA208-B539-49D4-B49B-5620557CD94D">
+        <File Id="IconFile" Source="$(var.IconFile)" Name="projects.ico" KeyPath="yes" />
+      </Component>
+      <Component Id="LicenseFile" Guid="1D271668-6C70-4368-873E-A505E102DA9B">
+        <File Id="LicenseFile" Source="$(var.StageDir)\LICENSE" Name="LICENSE.txt" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+
+    <!-- Start menu shortcut to the exe, with the app icon. -->
+    <Component Id="StartMenuShortcut" Directory="ProgramMenuFolder" Guid="EA41CFC0-D45D-408C-8B8C-0B082024F1EC">
+      <Shortcut
+        Id="ProjectsStartShortcut"
+        Name="DevCentr Projects"
+        Description="Browse repositories and worktrees with analysis and a context sidebar"
+        Target="[INSTALLDIR]DevCentrProjects.exe"
+        WorkingDirectory="INSTALLDIR"
+        Icon="ProjectsIcon" />
+      <RemoveFolder Id="RemoveStartShortcut" On="uninstall" />
+      <RegistryValue Root="HKCU" Key="Software\dev-centr\DevCentrProjects" Name="StartMenuShortcut" Type="integer" Value="1" KeyPath="yes" />
+    </Component>
+  </Package>
+</Wix>
