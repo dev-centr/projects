@@ -11,6 +11,7 @@ import dui;
 import projects.actions;
 import projects.info;
 import projects.model;
+import projects.readme_i18n;
 import projects.session;
 
 void bindProjectsStates(ref DuiApp app, ProjectsSession s) @trusted
@@ -19,6 +20,8 @@ void bindProjectsStates(ref DuiApp app, ProjectsSession s) @trusted
     app.bind(s.query);
     app.bind(s.leftWidth);
     app.bind(s.rightWidth);
+    app.bind(s.selectedReadmeIdx);
+    app.bind(s.readmeDropdownOpen);
 }
 
 private string trunc(string t, size_t n) @safe
@@ -132,6 +135,84 @@ private Widget buildLeft(ProjectsSession s) @trusted
 
 // --- center column: the selected project, owner or the code root ------------
 
+private Widget buildReadmeCard(ProjectsSession s) @trusted
+{
+    auto active = s.activeReadme();
+    if (active is null)
+        return Container().height(0);
+
+    Widget[] headerParts = [
+        Label("README", LabelStyle.headline),
+        Badge(active.relPath, BadgeVariant.secondary),
+    ];
+    const eff = active.effectiveLocale;
+    if (eff.length)
+        headerParts ~= Badge(eff, BadgeVariant.accent);
+    if (active.isRtl)
+        headerParts ~= Badge("RTL", BadgeVariant.outline);
+    headerParts ~= Spacer();
+    if (s.analysis.readmes.hasTranslations)
+    {
+        headerParts ~= SelectBox(
+            s.readmeOptionLabels(),
+            s.selectedReadmeIdx.value,
+            s.readmeDropdownOpen,
+            (size_t idx) @safe { s.selectReadme(idx, true); }
+        ).width(220);
+    }
+    const openPath = active.fullPath;
+    headerParts ~= StyledButton("Open file", ButtonVariant.plain, () @trusted {
+        s.status = openFile(openPath) ? "Opened " ~ openPath : "Could not open " ~ openPath;
+        s.bump();
+    }).height(28);
+
+    Widget[] kids = [
+        HStack(headerParts).spacing(8).width(Length.percent(100)).alignItems(AlignItems.Center),
+        Separator(),
+    ];
+
+    if (s.activeReadmeBlocks.length == 0)
+    {
+        kids ~= Label("(Empty README)", LabelStyle.caption);
+    }
+    else
+    {
+        foreach (b; s.activeReadmeBlocks)
+        {
+            final switch (b.kind)
+            {
+            case ReadmeBlockKind.heading1:
+                kids ~= Label(b.text, LabelStyle.title2).wrap(true).width(Length.percent(100));
+                break;
+            case ReadmeBlockKind.heading2:
+                kids ~= Label(b.text, LabelStyle.title3).wrap(true).width(Length.percent(100));
+                break;
+            case ReadmeBlockKind.heading3:
+                kids ~= Label(b.text, LabelStyle.headline).wrap(true).width(Length.percent(100));
+                break;
+            case ReadmeBlockKind.paragraph:
+                kids ~= Label(b.text, LabelStyle.body).wrap(true).width(Length.percent(100));
+                break;
+            case ReadmeBlockKind.listItem:
+                kids ~= Label("\u2022 " ~ b.text, LabelStyle.body).wrap(true).width(Length.percent(100)).paddingXY(10, 0);
+                break;
+            case ReadmeBlockKind.codeBlock:
+                kids ~= hintSurface(
+                    Label(b.text, LabelStyle.secondary).wrap(true).width(Length.percent(100)).padding(8),
+                    SurfaceRole.muted, true, 6f);
+                break;
+            case ReadmeBlockKind.separator:
+                kids ~= Separator();
+                break;
+            }
+        }
+    }
+
+    return hintSurface(
+        VStack(kids).spacing(8).padding(14).width(Length.percent(100)).alignItems(AlignItems.Stretch),
+        SurfaceRole.card, true, 8f).clipContent(true);
+}
+
 private Widget buildProjectContent(ProjectsSession s) @trusted
 {
     auto a = s.analysis;
@@ -155,6 +236,9 @@ private Widget buildProjectContent(ProjectsSession s) @trusted
         keyValue("Folder", a.path),
     ];
     rows ~= card("Overview", overview);
+
+    if (!a.readmes.empty)
+        rows ~= buildReadmeCard(s);
 
     enum size_t maxEntries = 60;
     Widget[] listing;
@@ -274,7 +358,21 @@ private Widget buildRight(ProjectsSession s) @trusted
     ]);
     rows ~= card("Detected stacks", [tagRow(a.stacks, "None detected")]);
     rows ~= card("Attached tools", [tagRow(a.tools, "None detected")]);
-    rows ~= card("Documents", [tagRow(a.docs, "No README or AGENTS.md")]);
+    Widget[] docItems = [tagRow(a.docs, "No README or AGENTS.md")];
+    if (a.readmes.hasTranslations)
+    {
+        string[] langTags;
+        foreach (ref v; a.readmes.variants)
+        {
+            const eff = v.effectiveLocale;
+            langTags ~= v.isDefault
+                ? (eff.length ? eff ~ " (default)" : "Default")
+                : v.locale;
+        }
+        docItems ~= Label("README languages", LabelStyle.caption).height(16);
+        docItems ~= tagRow(langTags, "");
+    }
+    rows ~= card("Documents", docItems);
     return hintSurface(
         ScrollView(VStack(rows).spacing(10).padding(14).width(Length.percent(100)).alignItems(AlignItems.Stretch))
             .width(Length.percent(100)).height(Length.percent(100)).anchorId("projects:right"),

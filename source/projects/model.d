@@ -9,6 +9,8 @@ import std.file : DirEntry, SpanMode, dirEntries, exists, isDir, isFile, readTex
 import std.path : baseName, buildNormalizedPath, buildPath, dirName, isAbsolute;
 import std.string : indexOf, strip, toLower;
 
+import projects.readme_i18n;
+
 /// What a node in the navigation tree stands for.
 enum NavKind : ubyte
 {
@@ -97,6 +99,7 @@ struct ProjectAnalysis
     string[] stacks; /// For example "D (dub)", "Node.js".
     string[] tools; /// For example "GitHub Actions", "DevCentr".
     string[] docs; /// README, AGENTS.md, CHANGELOG, LICENSE that exist.
+    ReadmeSet readmes; /// Discovered localized README variants (`README.<locale>.<ext>`).
     string[] entries; /// Top-level entries, folders first, "/" suffix on folders.
 }
 
@@ -503,6 +506,7 @@ ProjectAnalysis analyzeProject(string path) @trusted
     foreach (d; docNames)
         if (exists(buildPath(path, d)))
             a.docs ~= d;
+    a.readmes = discoverReadmes(path);
 
     string[] dirs, files;
     try

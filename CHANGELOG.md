@@ -2,6 +2,7 @@
 
 ## 0.1.0 (unreleased)
 
+* Support the `README.<locale>.<ext>` internationalization standard: discovers root and `readme/` variants with ISO 639/BCP 47 validation, auto-selects from `--locale` or the OS locale, renders an inline README card with a native language switcher (`SelectBox`), RTL badge, manual link-bar stripping, session-pinned locale preference, and sidebar language coverage tags.
 * Scaffold: three-column Projects window (navigation tree, project content, context sidebar) built with DUI `TreeView` and `ThreePane`.
 * Scans `<code root>/<host>/<owner>/<repo>` and `<owner>/.worktrees/*`; selecting a project analyses it automatically (branch, origin, stacks, tools, documents).
 * Actions: open in File Explorer, copy path, open the origin on the web.

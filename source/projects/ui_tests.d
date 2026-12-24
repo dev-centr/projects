@@ -109,4 +109,29 @@ version (unittest)
         // host, acme, alpha, beta, zed, tool
         assert(rows.length == 6);
     }
+
+    unittest
+    {
+        // Multi-locale README project renders cleanly and switches language in software renderer.
+        const root = makeRoot();
+        scope (exit)
+            rmdirRecurse(root);
+        const alpha = buildPath(root, "github.com", "acme", "alpha");
+        mkdirRecurse(buildPath(alpha, "readme"));
+        write(buildPath(alpha, "README.md"),
+            "<!-- readme-locale: zh-CN -->\n# Alpha\n<!-- readme-i18n:start -->\nbar\n<!-- readme-i18n:end -->\n默认说明\n");
+        write(buildPath(alpha, "readme", "README.en.md"), "# Alpha English\n\nWelcome.\n");
+        write(buildPath(alpha, "readme", "README.ar.md"), "# ألفا\n\nمرحبا.\n");
+
+        auto s = new ProjectsSession(root, ["en-US"]);
+        assert(s.selectPath(alpha));
+        assert(s.analysis.readmes.variants.length == 3);
+        assert(s.activeReadme().locale == "en");
+
+        uint w, h;
+        render(s, w, h);
+        s.selectReadme(1, true); // ar
+        render(s, w, h);
+        assert(s.activeReadme().isRtl);
+    }
 }

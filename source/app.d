@@ -21,6 +21,7 @@ int main(string[] args)
     string screenshot;
     string root;
     string project;
+    string locale;
     int settleMs = 2500;
 
     for (size_t i = 1; i < args.length; i++)
@@ -38,6 +39,10 @@ int main(string[] args)
             project = args[++i];
         else if (a.startsWith("--project="))
             project = a["--project=".length .. $];
+        else if (a == "--locale" && i + 1 < args.length)
+            locale = args[++i];
+        else if (a.startsWith("--locale="))
+            locale = a["--locale=".length .. $];
         else if (a == "--theme" && i + 1 < args.length)
             darkTheme = args[++i] != "light";
         else if (a == "--settle-ms" && i + 1 < args.length)
@@ -50,10 +55,11 @@ int main(string[] args)
         else if (a == "--help" || a == "-h" || a == "help" || a == "?")
         {
             writeln(projectsName, " ", projectsVersion, " - browse your projects, with analysis and context actions");
-            writeln("Usage: DevCentrProjects [--root <code root>] [--project <folder>]");
+            writeln("Usage: DevCentrProjects [--root <code root>] [--project <folder>] [--locale <tag>]");
             writeln("       DevCentrProjects --headless [--screenshot out.png] [--theme light|dark]");
             writeln("       DevCentrProjects --screenshot out.png [--settle-ms 2500]   (opens, captures, exits)");
             writeln("The code root defaults to CODE_ROOT, then ~/code. --project selects a folder at start.");
+            writeln("--locale overrides the system locale used to select README.<locale>.<ext> variants.");
             return 0;
         }
         else
@@ -66,7 +72,7 @@ int main(string[] args)
     if (root.length == 0)
         root = defaultCodeRoot(environment.get("CODE_ROOT", ""), environment.get("USERPROFILE", environment.get("HOME", "")));
 
-    auto session = new ProjectsSession(root);
+    auto session = new ProjectsSession(root, locale.length ? [locale] : null);
     if (project.length && !session.selectPath(project))
         stderr.writeln("Folder is not in the code root index: ", project);
 

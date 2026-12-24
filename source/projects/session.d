@@ -1,11 +1,13 @@
 /// UI state for the Projects window: selection, expansion, search, pane widths.
 module projects.session;
 
+import std.file : readText;
 import std.string : strip;
 
 import dui.state : State;
 
 import projects.model;
+import projects.readme_i18n;
 
 final class ProjectsSession
 {
@@ -16,6 +18,12 @@ final class ProjectsSession
     State!float leftWidth = State!float(280f);
     State!float rightWidth = State!float(300f);
     State!int tick = State!int(0);
+    string[] preferredLocales;
+    string userPinnedLocale;
+    State!size_t selectedReadmeIdx = State!size_t(0);
+    State!bool readmeDropdownOpen = State!bool(false);
+    string activeReadmeContent;
+    ReadmeBlock[] activeReadmeBlocks;
     string selectedId;
     ProjectAnalysis analysis;
     bool hasAnalysis;
@@ -25,9 +33,13 @@ final class ProjectsSession
     private bool[string] expanded;
     private string lastQuery;
 
-    this(string root) @trusted
+    this(string root, string[] localesOverride = null) @trusted
     {
         this.root = root;
+        if (localesOverride.length)
+            this.preferredLocales = localesOverride.dup;
+        else
+            this.preferredLocales = [detectSystemLocale()];
         rescan();
         // Hosts and owners start open; "Worktrees" groups start closed.
         foreach (ref h; tree)
@@ -116,6 +128,74 @@ final class ProjectsSession
         selectedId = "";
         hasAnalysis = false;
         analysis = ProjectAnalysis.init;
+        activeReadmeContent = "";
+        activeReadmeBlocks = null;
+        selectedReadmeIdx = 0;
+        readmeDropdownOpen = false;
+    }
+
+    /// Currently active README variant, or null if the selected project has no README.
+    const(ReadmeVariant)* activeReadme() const @trusted
+    {
+        if (!hasAnalysis || analysis.readmes.empty)
+            return null;
+        const idx = selectedReadmeIdx.value < analysis.readmes.variants.length
+            ? selectedReadmeIdx.value
+            : analysis.readmes.defaultIndex;
+        return &analysis.readmes.variants[idx];
+    }
+
+    /// Switch the displayed README variant by index. When `pinLocale` is true, remembers the
+    /// choice across subsequent project selections in this session.
+    void selectReadme(size_t idx, bool pinLocale = true) @trusted
+    {
+        readmeDropdownOpen = false;
+        if (!hasAnalysis || idx >= analysis.readmes.variants.length)
+            return;
+        loadActiveReadme(idx);
+        if (pinLocale)
+        {
+            const v = analysis.readmes.variants[idx];
+            userPinnedLocale = v.effectiveLocale.length ? v.effectiveLocale : (v.isDefault ? "default" : "");
+        }
+        bump();
+    }
+
+    /// Dropdown option labels for the active project's README variants.
+    const(char)[][] readmeOptionLabels() const @safe
+    {
+        const(char)[][] labels;
+        if (!hasAnalysis)
+            return labels;
+        labels.reserve(analysis.readmes.variants.length);
+        foreach (ref v; analysis.readmes.variants)
+        {
+            const eff = v.effectiveLocale;
+            if (v.isDefault)
+                labels ~= eff.length ? (v.displayName ~ " \u00b7 " ~ eff) : ("Default (" ~ v.relPath ~ ")");
+            else
+                labels ~= v.displayName ~ " (" ~ v.locale ~ ")";
+        }
+        return labels;
+    }
+
+    private void loadActiveReadme(size_t idx) @trusted
+    {
+        selectedReadmeIdx = idx;
+        if (!hasAnalysis || idx >= analysis.readmes.variants.length)
+        {
+            activeReadmeContent = "";
+            activeReadmeBlocks = null;
+            return;
+        }
+        const v = analysis.readmes.variants[idx];
+        string raw;
+        try
+            raw = readText(v.fullPath);
+        catch (Exception)
+            raw = "";
+        activeReadmeContent = analysis.readmes.hasTranslations ? stripManualLangBar(raw) : raw;
+        activeReadmeBlocks = parseReadmeBlocks(activeReadmeContent, v.ext);
     }
 
     const(NavNode)* selectedNode() @trusted
@@ -130,16 +210,34 @@ final class ProjectsSession
 
     private void analyzeSelected(ref const NavNode n) @trusted
     {
+        readmeDropdownOpen = false;
         if (n.kind == NavKind.repo || n.kind == NavKind.worktree)
         {
             // Core analyses run automatically on selection; there is no separate analysis page.
             analysis = analyzeProject(n.path);
             hasAnalysis = true;
+            if (!analysis.readmes.empty)
+            {
+                string[] prefs;
+                if (userPinnedLocale.length)
+                    prefs ~= userPinnedLocale;
+                prefs ~= preferredLocales;
+                loadActiveReadme(resolveReadmeIndex(analysis.readmes, prefs));
+            }
+            else
+            {
+                selectedReadmeIdx = 0;
+                activeReadmeContent = "";
+                activeReadmeBlocks = null;
+            }
         }
         else
         {
             hasAnalysis = false;
             analysis = ProjectAnalysis.init;
+            selectedReadmeIdx = 0;
+            activeReadmeContent = "";
+            activeReadmeBlocks = null;
         }
     }
 }

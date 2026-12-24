@@ -170,4 +170,64 @@ version (unittest)
         auto missing = analyzeProject(buildPath(fx.root, "does-not-exist"));
         assert(!missing.valid && missing.stacks.length == 0);
     }
+
+    unittest
+    {
+        import projects.readme_i18n;
+        import projects.session;
+        import std.string : indexOf;
+
+        const root = buildPath(tempDir(), "projects-i18n-" ~ randomUUID().toString());
+        scope (exit)
+            rmdirRecurse(root);
+        const host = buildPath(root, "github.com");
+        const argus = buildPath(host, "ray-lea", "argus");
+        const other = buildPath(host, "ray-lea", "other");
+        mkdirRecurse(buildPath(argus, ".git"));
+        mkdirRecurse(buildPath(argus, "readme"));
+        mkdirRecurse(buildPath(other, ".git"));
+        mkdirRecurse(buildPath(other, "readme"));
+        write(buildPath(argus, "README.md"),
+            "<!-- readme-locale: zh-CN -->\n# Argus\n<!-- languages:start -->\nbar\n<!-- languages:end -->\n默认\n");
+        write(buildPath(argus, "README.old.md"), "ignored\n");
+        write(buildPath(argus, "readme", "README.en.md"), "# Argus EN\n\nHello English.\n");
+        write(buildPath(argus, "readme", "README.ja.md"), "# Argus JA\n\nこんにちは。\n");
+        write(buildPath(argus, "readme", "README.pt-BR.md"), "# Argus PT\n\nOlá.\n");
+        write(buildPath(argus, "readme", "README.ar.md"), "# أرغوس\n\nمرحبا\n");
+        write(buildPath(other, "README.md"), "# Other Default\n");
+        write(buildPath(other, "readme", "README.ja.md"), "# Other JA\n");
+
+        auto a = analyzeProject(argus);
+        assert(a.readmes.variants.length == 5);
+        assert(a.docs == ["README.md"]);
+
+        auto s = new ProjectsSession(root, ["en-US"]);
+        assert(s.selectPath(argus));
+        assert(s.activeReadme() !is null && s.activeReadme().locale == "en");
+        assert(s.activeReadmeContent.indexOf("Hello English.") >= 0);
+
+        // Switch to Japanese and verify locale pin persists when switching repos.
+        size_t jaIdx;
+        foreach (i, v; s.analysis.readmes.variants)
+            if (v.locale == "ja")
+                jaIdx = i;
+        s.selectReadme(jaIdx, true);
+        assert(s.activeReadme().locale == "ja");
+        assert(s.userPinnedLocale == "ja");
+
+        assert(s.selectPath(other));
+        assert(s.activeReadme().locale == "ja");
+
+        // Switch to Arabic (RTL) and back to default (strips manual lang bar).
+        assert(s.selectPath(argus));
+        size_t arIdx;
+        foreach (i, v; s.analysis.readmes.variants)
+            if (v.locale == "ar")
+                arIdx = i;
+        s.selectReadme(arIdx, true);
+        assert(s.activeReadme().isRtl);
+        s.selectReadme(0, true);
+        assert(s.activeReadme().isDefault);
+        assert(s.activeReadmeContent.indexOf("languages:start") < 0);
+    }
 }
