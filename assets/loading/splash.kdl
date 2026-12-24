@@ -1,0 +1,6 @@
+splash {
+    name "DevCentr Projects"
+    subtitle "Loading repository workspace…"
+    accent "#2DD4BF"
+    style "orbital"
+}
