@@ -13,8 +13,37 @@ import projects.host;
 import projects.info;
 import projects.model;
 import projects.session;
+import dui.cli_launch : CliLaunchSpec;
+import dui.window.cli_launch_window : cliLaunchNoticeFlag, runCliWithLaunchWindow;
 
 int main(string[] args)
+{
+    // The notice relaunches this same binary. Handle that before the Projects window.
+    if (args.length > 1 && args[1] == cliLaunchNoticeFlag)
+    {
+        CliLaunchSpec spec;
+        spec.toolName = "DevCentr Projects";
+        spec.designatedGuiTitle = "DevCentr Projects";
+        return runCliWithLaunchWindow(spec, () => 0);
+    }
+
+    bool cliLaunch = false;
+    foreach (a; args[1 .. $])
+    {
+        if (a == "--headless" || a == "--version" || a == "--help" || a == "-h" || a == "help" || a == "?")
+            cliLaunch = true;
+    }
+    if (cliLaunch)
+    {
+        CliLaunchSpec spec;
+        spec.toolName = "DevCentr Projects";
+        spec.designatedGuiTitle = "DevCentr Projects";
+        return runCliWithLaunchWindow(spec, () => runProjects(args));
+    }
+    return runProjects(args);
+}
+
+int runProjects(string[] args)
 {
     bool headless = false;
     bool darkTheme = true;

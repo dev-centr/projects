@@ -2,6 +2,8 @@
 
 ## 0.1.0 (unreleased)
 
+* A Projects command started from a file manager shows a notice window with the command output. The notice names the window `DevCentr Projects` and does not open it.
+
 * Bumped the DUB pins to `dui ~>0.8.15` and `dew ~>0.1.31`.
 
 * Support the `README.<locale>.<ext>` internationalization standard: discovers root and `readme/` variants with ISO 639/BCP 47 validation, auto-selects from `--locale` or the OS locale, renders an inline README card with a native language switcher (`SelectBox`), RTL badge, manual link-bar stripping, session-pinned locale preference, and sidebar language coverage tags.

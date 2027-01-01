@@ -10,7 +10,7 @@ targetType "executable"
 targetPath "bin"
 targetName "DevCentrProjects"
 
-dependency "dui" version="~>0.8.15"
+dependency "dui" repository="git+https://github.com/dlang-supplemental/dui.git" version="85d22e355e6cb573d0178d89941fbc1efe15c79e"
 dependency "dew" version="~>0.1.31"
 dependency "tgc" version="~>0.2.0"
 
