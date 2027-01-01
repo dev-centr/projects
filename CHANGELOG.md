@@ -2,6 +2,8 @@
 
 ## 0.1.0 (unreleased)
 
+* Bumped the DUI pin to `0.8.20` so app borders stay untinted by default.
+
 * A Projects command started from a file manager shows a notice window with the command output. The notice names the window `DevCentr Projects` and does not open it.
 
 * Bumped the DUB pins to `dui ~>0.8.15` and `dew ~>0.1.31`.
