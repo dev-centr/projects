@@ -10,8 +10,8 @@ targetType "executable"
 targetPath "bin"
 targetName "DevCentrProjects"
 
-dependency "dui" version="~>0.7.0"
-dependency "dew" version="~>0.1.25"
+dependency "dui" version="~>0.8.15"
+dependency "dew" version="~>0.1.31"
 dependency "tgc" version="~>0.2.0"
 
 versions "Tgc_default"
